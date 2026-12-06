@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib
 import logging
+from pathlib import Path
+import tempfile
 from unittest import mock
 
 import testtools
@@ -85,3 +87,32 @@ class BanditConfigGeneratorTests(testtools.TestCase):
             # The get_config_settings function should have been called
             self.assertTrue(mock_config_settings.called)
             self.assertEqual(0, return_value)
+
+    def test_main_unwritable_output_returns_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "missing" / "profile.yaml"
+            with mock.patch(
+                "sys.argv", ["bandit-config-generator", "-o", str(output)]
+            ):
+                self.assertEqual(2, config_generator.main())
+
+    def test_main_invalid_test_returns_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "profile.yaml"
+            with mock.patch(
+                "sys.argv",
+                ["bandit-config-generator", "-o", str(output), "-t", "B999"],
+            ):
+                with mock.patch.object(
+                    extension_loader.MANAGER, "check_id", return_value=False
+                ):
+                    self.assertEqual(2, config_generator.main())
+
+    def test_main_valid_output_returns_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "profile.yaml"
+            with mock.patch(
+                "sys.argv", ["bandit-config-generator", "-o", str(output)]
+            ):
+                self.assertEqual(0, config_generator.main())
+            self.assertTrue(output.is_file())
