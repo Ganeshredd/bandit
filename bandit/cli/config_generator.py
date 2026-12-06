@@ -193,9 +193,11 @@ def main():
 
         except OSError:
             LOG.error("Unable to open %s for writing", args.output_file)
+            return 2
 
         except Exception as e:
             LOG.error("Error: %s", e)
+            return 2
 
         else:
             LOG.info("Successfully wrote profile: %s", args.output_file)
